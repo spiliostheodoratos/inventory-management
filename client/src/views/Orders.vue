@@ -8,6 +8,32 @@
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
     <div v-else-if="error" class="error">{{ error }}</div>
     <div v-else>
+      <div class="submitted-orders-section" v-if="submittedOrders.length > 0">
+        <h2>Submitted Orders</h2>
+        <table class="orders-table">
+          <thead>
+            <tr>
+              <th>Order Number</th>
+              <th>Date Submitted</th>
+              <th>Items</th>
+              <th>Total Value</th>
+              <th>Expected Delivery</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="order in submittedOrders" :key="order.id">
+              <td>{{ order.order_number }}</td>
+              <td>{{ formatDate(order.order_date) }}</td>
+              <td>{{ order.items.length }} item(s)</td>
+              <td>${{ order.total_value.toLocaleString() }}</td>
+              <td>{{ formatDate(order.expected_delivery) }} <span class="lead-time-tag">14-day lead</span></td>
+              <td><span class="badge badge-submitted">Submitted</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
       <div class="stats-grid">
         <div class="stat-card success">
           <div class="stat-label">{{ t('status.delivered') }}</div>
@@ -95,6 +121,7 @@ export default {
     const loading = ref(true)
     const error = ref(null)
     const orders = ref([])
+    const submittedOrders = ref([])
 
     // Use shared filters
     const {
@@ -124,9 +151,18 @@ export default {
       }
     }
 
+    const loadSubmittedOrders = async () => {
+      try {
+        submittedOrders.value = await api.getOrders({ status: 'Submitted' })
+      } catch (e) {
+        // non-critical, don't override main error state
+      }
+    }
+
     // Watch for filter changes and reload data
     watch([selectedPeriod, selectedLocation, selectedCategory, selectedStatus], () => {
       loadOrders()
+      loadSubmittedOrders()
     })
 
     const getOrdersByStatus = (status) => {
@@ -153,13 +189,17 @@ export default {
       })
     }
 
-    onMounted(loadOrders)
+    onMounted(() => {
+      loadOrders()
+      loadSubmittedOrders()
+    })
 
     return {
       t,
       loading,
       error,
       orders,
+      submittedOrders,
       getOrdersByStatus,
       getOrderStatusClass,
       formatDate,
@@ -275,5 +315,27 @@ export default {
 .item-meta {
   font-size: 0.813rem;
   color: #64748b;
+}
+
+.badge-submitted {
+  background: #7c3aed;
+  color: #fff;
+}
+
+.submitted-orders-section {
+  margin-bottom: 32px;
+}
+
+.submitted-orders-section h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 16px;
+}
+
+.lead-time-tag {
+  font-size: 0.7rem;
+  color: #64748b;
+  margin-left: 6px;
 }
 </style>

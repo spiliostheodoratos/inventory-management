@@ -120,6 +120,16 @@ class CreatePurchaseOrderRequest(BaseModel):
     expected_delivery_date: str
     notes: Optional[str] = None
 
+class OrderCreate(BaseModel):
+    customer: str
+    items: List[dict]
+    status: str
+    order_date: str
+    expected_delivery: str
+    total_value: float
+    warehouse: Optional[str] = None
+    category: Optional[str] = None
+
 # API endpoints
 @app.get("/")
 def root():
@@ -152,6 +162,20 @@ def get_orders(
     filtered_orders = apply_filters(orders, warehouse, category, status)
     filtered_orders = filter_by_month(filtered_orders, month)
     return filtered_orders
+
+@app.post("/api/orders", response_model=Order)
+def create_order(order: OrderCreate):
+    from datetime import datetime
+    new_id = str(len(orders) + 1)
+    seq = str(len(orders) + 1).zfill(4)
+    year = datetime.now().year
+    new_order = {
+        "id": new_id,
+        "order_number": f"RST-{year}-{seq}",
+        **order.dict(),
+    }
+    orders.append(new_order)
+    return new_order
 
 @app.get("/api/orders/{order_id}", response_model=Order)
 def get_order(order_id: str):
